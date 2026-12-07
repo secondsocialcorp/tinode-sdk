@@ -1627,7 +1627,7 @@ open class Drafty: Codable, CustomStringConvertible, Equatable {
     }
 
     public class Span {
-        public var parent: Span?
+        public weak var parent: Span?
         public var start: Int
         public var end: Int
         public var key: Int
