@@ -16,6 +16,24 @@ class DraftyTest: XCTestCase {
     override func tearDown() {
     }
 
+    func testStyledTreeIsReleasedAfterTraversal() {
+        final class Observer: DraftyTransformer {
+            weak var root: Drafty.Span?
+
+            func transform(node: Drafty.Span) -> Drafty.Span? {
+                if root == nil { root = node }
+                return node
+            }
+        }
+
+        let observer = Observer()
+        autoreleasepool {
+            let document = Drafty(content: "one *two* three")
+            XCTAssertEqual(document.transform(observer), document)
+        }
+        XCTAssertNil(observer.root)
+    }
+
     func testParse() {
         // String 1: basic
         var d1 = Drafty(content: "abc")
