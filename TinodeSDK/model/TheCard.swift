@@ -141,12 +141,19 @@ public class TheCard: Codable, Mergeable {
     public var impp: [Contact]?
     // Avatar photo.
     public var photo: Photo?
+    // The second participant photo in a multi-user DM public profile.
+    public var photo2: Photo?
+    // Other members in the DM title, including those without a photo.
+    public var dmCount: Int?
+    // Other participants whose DM subscriptions are marked as left.
+    public var dmLeft: Int?
     public var bday: Birthday?
     // Free-form description.
     public var note: String?
 
     private enum CodingKeys: String, CodingKey {
         case fn, n, org, tel, email, impp, photo, bday, note
+        case photo2, dmCount, dmLeft
     }
 
     public init() {}
@@ -177,6 +184,9 @@ public class TheCard: Codable, Mergeable {
         copy.tel = self.tel?.map { $0 }
         copy.email = self.email?.map { $0 }
         copy.impp = self.impp?.map { $0 }
+        copy.photo2 = self.photo2?.copy()
+        copy.dmCount = self.dmCount
+        copy.dmLeft = self.dmLeft
         copy.bday = self.bday?.copy()
         copy.note = self.note
         return copy
@@ -197,6 +207,10 @@ public class TheCard: Codable, Mergeable {
 
     public func merge(with another: Mergeable) -> Bool {
         guard let another = another as? TheCard else { return false }
+        return merge(with: another, replacingDMPhotos: false)
+    }
+
+    func merge(with another: TheCard, replacingDMPhotos: Bool) -> Bool {
         var changed = false
         if another.fn != nil {
             self.fn = !Tinode.isNull(obj: another.fn) ? another.fn : nil
@@ -220,6 +234,22 @@ public class TheCard: Codable, Mergeable {
         }
         if another.photo != nil {
             self.photo = !Tinode.isNull(obj: another.photo) ? another.photo!.copy() : nil
+            changed = true
+        }
+        // A new DM snapshot replaces the photo set. A smaller group
+        // must not retain photos of members who have left.
+        if another.photo != nil || another.photo2 != nil
+            || another.dmCount != nil || replacingDMPhotos {
+            if another.photo == nil &&
+                (another.dmCount != nil || replacingDMPhotos) {
+                self.photo = nil
+            }
+            self.photo2 = another.photo2?.copy()
+            self.dmCount = another.dmCount
+            changed = true
+        }
+        if another.dmCount != nil || another.dmLeft != nil {
+            self.dmLeft = another.dmLeft
             changed = true
         }
         if another.bday != nil {
