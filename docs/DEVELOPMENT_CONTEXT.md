@@ -94,7 +94,7 @@ photos because each sees the other members.
 | Field | Meaning |
 | --- | --- |
 | `fn` | Display title for this viewer. |
-| `photo` through `photo4` | Up to four portraits supplied by the server. |
+| `photo`, `photo2` | Up to two portraits supplied by the server. |
 | `dmCount` | Other active participants, including those without a photo. |
 | `dmLeft` | Other participants marked as having left the DM. |
 

@@ -15,10 +15,11 @@ final class MultiDMCardTests: XCTestCase {
         let copy = card.copy()
         XCTAssertFalse(copy.photo2 === card.photo2)
         let data = try JSONEncoder().encode(copy)
+        let encoded = String(decoding: data, as: UTF8.self)
+        XCTAssertFalse(encoded.contains("\"photo3\""))
+        XCTAssertFalse(encoded.contains("\"photo4\""))
         let saved = try decoder.decode(TheCard.self, from: data)
         XCTAssertEqual(saved.photo2?.data, Data([2]))
-        XCTAssertEqual(saved.photo3?.data, Data([3]))
-        XCTAssertEqual(saved.photo4?.data, Data([4]))
         XCTAssertEqual(saved.dmCount, 4)
         XCTAssertEqual(saved.dmLeft, 1)
 
@@ -29,8 +30,6 @@ final class MultiDMCardTests: XCTestCase {
         XCTAssertTrue(saved.merge(with: smaller))
         XCTAssertEqual(saved.photo?.data, Data([1]))
         XCTAssertNil(saved.photo2)
-        XCTAssertNil(saved.photo3)
-        XCTAssertNil(saved.photo4)
         XCTAssertEqual(saved.dmCount, 1)
         XCTAssertEqual(saved.dmLeft, 4)
 
