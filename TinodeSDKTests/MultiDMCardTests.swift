@@ -1,5 +1,5 @@
 import XCTest
-import TinodeSDK
+@testable import TinodeSDK
 
 final class MultiDMCardTests: XCTestCase {
     func testProfileRoundTripAndSmallerMembership() throws {
@@ -39,5 +39,52 @@ final class MultiDMCardTests: XCTestCase {
         XCTAssertEqual(saved.dmLeft, 0)
         XCTAssertEqual(saved.dmCount, 1)
         XCTAssertEqual(saved.photo?.data, Data([1]))
+    }
+
+    func testTitleOnlyDMSnapshotClearsCachedPhotos() throws {
+        let topic = try XCTUnwrap(
+            Tinode.newTopic(withTinode: nil, forTopic: "grpTest")
+                as? DefaultComTopic
+        )
+        let cached = TheCard(fn: "Sam, Lee")
+        cached.photo = Photo(data: Data([1]), ref: nil)
+        cached.photo2 = Photo(data: Data([2]), ref: nil)
+        topic.pub = cached
+
+        let snapshot = try JSONDecoder().decode(
+            DefaultDescription.self,
+            from: Data(#"{"type":"DM","subcnt":1,"public":{"fn":"Me"}}"#.utf8)
+        )
+        topic.update(desc: snapshot)
+
+        XCTAssertEqual(topic.pub?.fn, "Me")
+        XCTAssertNil(topic.pub?.photo)
+        XCTAssertNil(topic.pub?.photo2)
+    }
+
+    func testTitleOnlyDMSubscriptionClearsCachedPhotos() throws {
+        let topic = try XCTUnwrap(
+            Tinode.newTopic(withTinode: nil, forTopic: "grpTest")
+                as? DefaultComTopic
+        )
+        let cached = TheCard(fn: "Sam")
+        cached.photo = Photo(data: Data([1]), ref: nil)
+        topic.pub = cached
+
+        let sub = try JSONDecoder().decode(DefaultSubscription.self,
+            from: Data(#"{"type":"DM","public":{"fn":"Me"}}"#.utf8))
+        topic.update(sub: sub)
+
+        XCTAssertEqual(topic.pub?.fn, "Me")
+        XCTAssertNil(topic.pub?.photo)
+    }
+
+    func testPartialCardUpdatePreservesCachedPhotos() {
+        let card = TheCard(fn: "Sam")
+        card.photo = Photo(data: Data([1]), ref: nil)
+        card.photo2 = Photo(data: Data([2]), ref: nil)
+        XCTAssertTrue(card.merge(with: TheCard(fn: "New name")))
+        XCTAssertEqual(card.photo?.data, Data([1]))
+        XCTAssertEqual(card.photo2?.data, Data([2]))
     }
 }

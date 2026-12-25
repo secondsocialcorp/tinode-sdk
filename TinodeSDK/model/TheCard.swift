@@ -207,6 +207,10 @@ public class TheCard: Codable, Mergeable {
 
     public func merge(with another: Mergeable) -> Bool {
         guard let another = another as? TheCard else { return false }
+        return merge(with: another, replacingDMPhotos: false)
+    }
+
+    func merge(with another: TheCard, replacingDMPhotos: Bool) -> Bool {
         var changed = false
         if another.fn != nil {
             self.fn = !Tinode.isNull(obj: another.fn) ? another.fn : nil
@@ -235,8 +239,9 @@ public class TheCard: Codable, Mergeable {
         // A new DM snapshot replaces the photo set. A smaller group
         // must not retain photos of members who have left.
         if another.photo != nil || another.photo2 != nil
-            || another.dmCount != nil {
-            if another.dmCount != nil && another.photo == nil {
+            || another.dmCount != nil || replacingDMPhotos {
+            if another.photo == nil &&
+                (another.dmCount != nil || replacingDMPhotos) {
                 self.photo = nil
             }
             self.photo2 = another.photo2?.copy()

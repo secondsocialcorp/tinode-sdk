@@ -101,9 +101,9 @@ photos because each sees the other members.
 The additional fields are optional so older cards still decode. Keep the
 following cases separate when merging public metadata.
 
-- **Full DM snapshot.** A card with `dmCount` replaces the photo set.
-  Missing portrait slots are cleared so departed members disappear.
-  The new snapshot also replaces the departure count.
+- **Full DM snapshot.** Incoming DM topic metadata with a title replaces
+  both photo slots, even when neither photo is present. Older snapshots
+  with `dmCount` also replace the photo set and departure count.
 - **Departure count alone.** A card containing only `dmLeft` updates that
   count and preserves the photos and active count. Zero clears the badge.
 - **Omitted public profile.** An existing subscription retains its cached
