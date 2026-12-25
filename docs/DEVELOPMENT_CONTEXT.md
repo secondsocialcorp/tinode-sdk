@@ -95,17 +95,14 @@ photos because each sees the other members.
 | --- | --- |
 | `fn` | Display title for this viewer. |
 | `photo`, `photo2` | Up to two portraits supplied by the server. |
-| `dmCount` | Other active participants, including those without a photo. |
-| `dmLeft` | Other participants marked as having left the DM. |
 
-The additional fields are optional so older cards still decode. Keep the
-following cases separate when merging public metadata.
+The second photo is optional. When merging public metadata, distinguish
+complete DM snapshots from partial card updates.
 
 - **Full DM snapshot.** Incoming DM topic metadata with a title replaces
-  both photo slots, even when neither photo is present. Older snapshots
-  with `dmCount` also replace the photo set and departure count.
-- **Departure count alone.** A card containing only `dmLeft` updates that
-  count and preserves the photos and active count. Zero clears the badge.
+  both photo slots, even when neither photo is present.
+- **Partial card update.** Omitted photos are preserved for other updates
+  when the update does not include either photo slot.
 - **Omitted public profile.** An existing subscription retains its cached
   profile when a bulk response omits `public`. This can leave an older
   name or photo visible until a fresh profile arrives.
