@@ -110,21 +110,17 @@ complete DM snapshots from partial card updates.
 The SDK preserves the individual photos when encoding, decoding, and
 copying a card. The Second Social frontend composes the avatar from a copy
 and saves one image on the viewer's SQLite topic. It uses the same layout
-for Tinode updates and Zodiac batch profiles. Rendering the count badges
-and choosing when to refresh cached profiles belong to the frontend.
+for Tinode updates and Zodiac batch profiles.
 
 ## 6. Current development progress
 
-[SDK draft #3][sdk] adds the DM fields and merge behavior. The
-[companion iOS draft #304][ios] pins SDK commit `348eeece` for review.
-The frontend also includes the event chat loading fix and a Debug simulator
-launch option for local services.
+[SDK draft #4][sdk] adds the two-photo DM profile and merge behavior.
+The [companion iOS PR #304][ios] builds against the SDK's `devel` branch.
+Local tests can use a scratch project with the SDK draft checked out.
 
-[MultiDMCardTests](../TinodeSDKTests/MultiDMCardTests.swift) passed on an
-iOS 26.5 simulator. It checks copying and JSON round trips, a group shrinking
-from four other participants to one, and resetting the departure count.
-The companion frontend passed 20 focused tests using that SDK commit,
-covering avatars, chat-list synchronization, and environment selection.
+[MultiDMCardTests](../TinodeSDKTests/MultiDMCardTests.swift) covers copying,
+JSON round trips, clearing stale photos on DM topic updates, and preserving
+photos on partial card updates.
 
 ## 7. Outstanding issues
 
@@ -138,8 +134,8 @@ covering avatars, chat-list synchronization, and environment selection.
 ## 8. Next steps
 
 1. Keep the companion drafts in review until both sides are ready.
-2. After the SDK lands, restore the frontend dependency to `devel`, verify
-   the resolved revision, and rerun the avatar and chat-list tests.
+2. After the SDK lands, verify the resolved `devel` revision and rerun the
+   frontend avatar and chat-list tests.
 3. When changing the protocol, exercise older payloads, partial updates,
    and the consuming app's persistence path.
 
@@ -150,5 +146,5 @@ covering avatars, chat-list synchronization, and environment selection.
 - [User profile merging](../TinodeSDK/User.swift)
 - [Second Social iOS](https://github.com/secondsocialcorp/frontend-ios)
 
-[sdk]: https://github.com/secondsocialcorp/tinode-sdk/pull/3
+[sdk]: https://github.com/secondsocialcorp/tinode-sdk/pull/4
 [ios]: https://github.com/secondsocialcorp/frontend-ios/pull/304

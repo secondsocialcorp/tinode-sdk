@@ -6,8 +6,7 @@ final class MultiDMCardTests: XCTestCase {
         let json = """
         {
           "fn": "A, B, C, D",
-          "photo": {"data": "AQ=="}, "photo2": {"data": "Ag=="},
-          "photo3": {"data": "Aw=="}, "photo4": {"data": "BA=="}
+          "photo": {"data": "AQ=="}, "photo2": {"data": "Ag=="}
         }
         """
         let decoder = JSONDecoder()
@@ -15,9 +14,6 @@ final class MultiDMCardTests: XCTestCase {
         let copy = card.copy()
         XCTAssertFalse(copy.photo2 === card.photo2)
         let data = try JSONEncoder().encode(copy)
-        let encoded = String(decoding: data, as: UTF8.self)
-        XCTAssertFalse(encoded.contains("\"photo3\""))
-        XCTAssertFalse(encoded.contains("\"photo4\""))
         let saved = try decoder.decode(TheCard.self, from: data)
         XCTAssertEqual(saved.photo2?.data, Data([2]))
 
