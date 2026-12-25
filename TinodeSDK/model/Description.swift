@@ -46,16 +46,10 @@ public class Description<DP: Codable & Mergeable, DR: Codable & Mergeable>: Desc
              pub = "public", priv = "private", trusted, seen, lastmsg
     }
 
-    private func mergePub(
-        with another: DP, replacingDMPhotos: Bool = false
-    ) -> Bool {
+    private func mergePub(with another: DP) -> Bool {
         guard self.pub != nil else {
             self.pub = another
             return true
-        }
-        if replacingDMPhotos, let current = pub as? TheCard,
-           let incoming = another as? TheCard, incoming.fn != nil {
-            return current.merge(with: incoming, replacingDMPhotos: true)
         }
         return self.pub!.merge(with: another)
     }
@@ -76,9 +70,7 @@ public class Description<DP: Codable & Mergeable, DR: Codable & Mergeable>: Desc
         return self.trusted!.merge(with: another)
     }
 
-    func merge(
-        desc: Description<DP, DR>, replacingDMPhotos: Bool = false
-    ) -> Bool {
+    func merge(desc: Description<DP, DR>) -> Bool {
         var changed = false
         if created == nil && desc.created != nil {
             created = desc.created
@@ -138,9 +130,7 @@ public class Description<DP: Codable & Mergeable, DR: Codable & Mergeable>: Desc
             changed = true
         }
         if let spub = desc.pub {
-            changed = mergePub(
-                with: spub, replacingDMPhotos: replacingDMPhotos
-            ) || changed
+            changed = mergePub(with: spub) || changed
         }
 
         if let spriv = desc.priv {
@@ -162,9 +152,7 @@ public class Description<DP: Codable & Mergeable, DR: Codable & Mergeable>: Desc
     }
 
     // Merges subscription into a description.
-    func merge<SP: Decodable, SR: Decodable>(
-        sub: Subscription<SP, SR>, replacingDMPhotos: Bool = false
-    ) -> Bool {
+    func merge<SP: Decodable, SR: Decodable>(sub: Subscription<SP, SR>) -> Bool {
         var changed = false
         if sub.updated != nil && (updated == nil || updated! < sub.updated!) {
             updated = sub.updated
@@ -199,9 +187,7 @@ public class Description<DP: Codable & Mergeable, DR: Codable & Mergeable>: Desc
             changed = true
         }
         if sub.pub != nil {
-            changed = mergePub(
-                with: sub.pub as! DP, replacingDMPhotos: replacingDMPhotos
-            ) || changed
+            changed = mergePub(with: sub.pub as! DP) || changed
         }
         if sub.priv != nil {
             changed = mergePriv(with: sub.priv as! DR) || changed

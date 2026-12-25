@@ -766,13 +766,8 @@ open class Topic<DP: Codable & Mergeable, DR: Codable & Mergeable, SP: Codable, 
         subs?.removeValue(forKey: sub.user!)
     }
 
-    private var isMultiUserDM: Bool {
-        isGrpType && (type == "DM" || tags?.contains("DM") == true)
-    }
-
     internal func update(sub: Subscription<SP, SR>) {
-        let isDM = isMultiUserDM || (isGrpType && sub.type == "DM")
-        if description.merge(sub: sub, replacingDMPhotos: isDM) {
+        if description.merge(sub: sub) {
             store?.topicUpdate(topic: self)
             if isP2PType {
                 tinode?.updateUser(uid: self.name, desc: self.description)
@@ -783,8 +778,7 @@ open class Topic<DP: Codable & Mergeable, DR: Codable & Mergeable, SP: Codable, 
         }
     }
     internal func update(desc: Description<DP, DR>) {
-        let isDM = isMultiUserDM || (isGrpType && desc.type == "DM")
-        if description.merge(desc: desc, replacingDMPhotos: isDM) {
+        if description.merge(desc: desc) {
             store?.topicUpdate(topic: self)
             if isP2PType {
                 tinode?.updateUser(uid: self.name, desc: self.description)
