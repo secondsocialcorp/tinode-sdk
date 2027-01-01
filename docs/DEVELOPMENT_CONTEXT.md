@@ -1,0 +1,150 @@
+# Development context
+
+## 1. Project overview
+
+This repository contains the Tinode Swift SDK, the Tinodios sample client,
+its SQLite database module, a notification service extension, and tests.
+The Tinode server runs separately. Its repository owns the backend protocol
+implementation and deployment configuration.
+
+[Package.swift](../Package.swift) uses Swift tools 5.9, exports the
+`TinodeSDK` library, and declares iOS 13 as the minimum package platform.
+The standalone SDK Xcode project uses Swift 5 language mode and targets
+iOS 15 for the library and iOS 14 for its unit test target.
+
+## 2. Architecture
+
+- **SDK.** [Tinode.swift](../TinodeSDK/Tinode.swift) coordinates the
+  connection, tracks requests, and dispatches decoded server messages.
+  [TinodeError](../TinodeSDK/Tinode.swift) represents connection, protocol,
+  state, and server errors.
+- **Topics.** [Topic](../TinodeSDK/Topic.swift) defines shared behavior.
+  [MeTopic](../TinodeSDK/MeTopic.swift) manages account subscriptions,
+  [FndTopic](../TinodeSDK/FndTopic.swift) handles discovery, and
+  [ComTopic](../TinodeSDK/ComTopic.swift) handles conversations.
+- **Sample app.** [Tinodios](../Tinodios/) uses UIKit and includes chat,
+  account management, media, formatting, and calls. Preserve its existing
+  presenter, interactor, and router boundaries when changing the UI.
+- **Storage.** The SDK exposes [storage interfaces](../TinodeSDK/Storage.swift).
+  [TinodiosDB](../TinodiosDB/) uses SQLite.swift to store accounts, topics,
+  subscribers, users, and messages for the sample app. Second Social iOS
+  maintains its own SQLite wrappers in the frontend repository.
+- **Push.** [TinodiosNSExtension](../TinodiosNSExtension/) handles incoming
+  push notifications for the sample app.
+- **Tests.** [TinodeSDKTests](../TinodeSDKTests/) contains SDK unit tests.
+  [TinodiosUITests](../TinodiosUITests/) exercises the sample client.
+
+## 3. Important technical decisions
+
+- Preserve wire names and serialization in the [models](../TinodeSDK/model/).
+  Check client and server compatibility when changing public types.
+- Keep the SDK independent of any particular app's persistence layer.
+  Swift Package Manager exports only the library.
+- Use `TinodeEventListener` for incoming events and
+  [PromisedReply](../TinodeSDK/PromisedReply.swift) for request completion.
+  Downstream clients depend on these callbacks.
+- The Second Social frontend normally tracks the SDK's `devel` branch.
+  Check which commit the app actually resolves before testing a change.
+
+## 4. Build and deployment
+
+Use Swift Package Manager for the SDK and its package tests. For the
+sample app, follow the [README](../README.md) and use the CocoaPods
+workspace. The [Podfile](../Podfile) and [lockfile](../Podfile.lock) cover
+dependencies including MobileVLCKit and WebRTC. The README describes the
+Apple Silicon installation steps.
+
+The SDK sends a Tinode API key in the WebSocket connection request. Push
+setup also requires matching Firebase and Tinode server configuration.
+Keep actual keys and credentials out of this document and source control.
+
+## 5. Important implementation details
+
+### Connection and history
+
+[Connection](../TinodeSDK/Connection.swift) normalizes HTTPS and WSS
+endpoints to WSS and other schemes to WS, supplying a default port when
+needed. [WebSocket](../TinodeSDK/WebSocket.swift) handles transport.
+Automatic reconnect uses bounded exponential backoff with jitter and
+resets after a successful connection. Intentional disconnects can disable
+automatic recovery.
+
+Tinode expires pending requests with a gateway timeout. A promised reply
+supports success and failure handlers and a blocking wait. Avoid attaching
+multiple independent `then` chains to the same promise.
+
+Topic listeners receive the history completion status and optional count
+through `onAllMessagesReceived(code:count:)`. This lets a client distinguish
+a 204 response from a completed history delivery. The default implementation
+forwards to the older count-only callback for compatibility.
+
+### Rich text
+
+[Drafty](../TinodeSDK/model/Drafty.swift) represents formatted text and
+entities. [DraftyTest](../TinodeSDKTests/DraftyTest.swift) covers formatting,
+Unicode offsets, links, mentions, hashtags, shortening, and releasing the
+span tree after traversal.
+
+### Multi-user DM public profiles
+
+[TheCard](../TinodeSDK/model/TheCard.swift) carries a viewer-specific
+profile. Two participants in the same DM can receive different titles and
+photos because each sees the other members.
+
+| Field | Meaning |
+| --- | --- |
+| `fn` | Display title for this viewer. |
+| `photo`, `photo2` | Up to two portraits supplied by the server. |
+
+The second photo is optional. When merging public metadata, distinguish
+complete DM snapshots from partial card updates.
+
+- **Full DM snapshot.** Incoming DM topic metadata with a title replaces
+  both photo slots, even when neither photo is present.
+- **Partial card update.** Omitted photos are preserved for other updates
+  when the update does not include either photo slot.
+- **Omitted public profile.** An existing subscription retains its cached
+  profile when a bulk response omits `public`. This can leave an older
+  name or photo visible until a fresh profile arrives.
+
+The SDK preserves the individual photos when encoding, decoding, and
+copying a card. The Second Social frontend composes the avatar from a copy
+and saves one image on the viewer's SQLite topic. It uses the same layout
+for Tinode updates and Zodiac batch profiles.
+
+## 6. Current development progress
+
+[SDK draft #4][sdk] adds the two-photo DM profile and merge behavior.
+The [companion iOS PR #304][ios] builds against the SDK's `devel` branch.
+Local tests can use a scratch project with the SDK draft checked out.
+
+[MultiDMCardTests](../TinodeSDKTests/MultiDMCardTests.swift) covers copying,
+JSON round trips, clearing stale photos on DM topic updates, and preserving
+photos on partial card updates.
+
+## 7. Outstanding issues
+
+- A cached profile can remain stale when a bulk reply omits public data.
+  A general refresh policy is separate from the DM avatar work.
+- Transport, reconnect, and request expiry need more focused coverage.
+  The generic `TinodeSDKTests.swift` still contains placeholder tests.
+- The Swift package and the sample app have different build requirements.
+  Verify backend compatibility against the corresponding server revision.
+
+## 8. Next steps
+
+1. Keep the companion drafts in review until both sides are ready.
+2. After the SDK lands, verify the resolved `devel` revision and rerun the
+   frontend avatar and chat-list tests.
+3. When changing the protocol, exercise older payloads, partial updates,
+   and the consuming app's persistence path.
+
+## 9. References
+
+- [SDK Xcode project](../TinodeSDK.xcodeproj/project.pbxproj)
+- [Subscription merging](../TinodeSDK/model/Subscription.swift)
+- [User profile merging](../TinodeSDK/User.swift)
+- [Second Social iOS](https://github.com/secondsocialcorp/frontend-ios)
+
+[sdk]: https://github.com/secondsocialcorp/tinode-sdk/pull/4
+[ios]: https://github.com/secondsocialcorp/frontend-ios/pull/304
